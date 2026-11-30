@@ -1,10 +1,10 @@
 {
- "as_of": "2026-11-27",
- "previous": "2026-11-25",
+ "as_of": "2026-11-30",
+ "previous": "2026-11-27",
  "items": [
   {
-   "type": "reclaimed",
-   "text": "Price climbed back above $732.71; that zone is acting as support again."
+   "type": "trend",
+   "text": "Trend changed from Downtrend to Mixed."
   }
  ]
 }
