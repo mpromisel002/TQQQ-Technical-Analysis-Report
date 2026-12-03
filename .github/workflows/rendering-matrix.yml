@@ -4,7 +4,8 @@ name: Every chart combination
 # and all 256 settings of the 8 chart switches, in Chrome on a desktop and a phone and in
 # Safari's engine on a Mac and an iPhone (20,480 renders), and checks each one
 # (tests/browser/rendering.spec.js). One job per screen, run side by side: measured on an
-# 8-core Mac, Chrome takes 7 minutes for both screens and Safari 23.
+# 8-core Mac, Chrome takes 7 minutes for both screens and Safari 23. On GitHub (Dec 2026)
+# each screen took 18 to 20 minutes, except the Safari desktop screen, which took 38.
 # Pull requests run a smaller set of the same checks in tests.yml.
 
 on:
@@ -19,7 +20,7 @@ jobs:
   matrix:
     name: Every chart combination (${{ matrix.screen }})
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:

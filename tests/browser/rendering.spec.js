@@ -46,7 +46,9 @@ const report = (problems) => `${problems.length} problems, first ones:\n  ` + pr
 
 for (const w of WINDOWS) for (const cadence of ["daily", "weekly"]) {
   test(`${process.env.FULL_MATRIX ? "256" : "28"} switch settings, light and dark, ${w} ${cadence === "weekly" ? "Mondays" : "Daily"}`, async ({ page }) => {
-    test.setTimeout(180000);
+    // The weekly run's 256 settings took up to 3.9 minutes each in Safari on GitHub (1.4 to 2.0
+    // in Chrome, Dec 2026), and the same test's time varied by up to 1.4 times between runs.
+    test.setTimeout(process.env.FULL_MATRIX ? 600000 : 180000);
     const errors = await openPage(page);
     const problems = [];
     for (const panes of switchSettings()) {
