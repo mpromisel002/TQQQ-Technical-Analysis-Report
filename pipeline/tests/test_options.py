@@ -76,7 +76,6 @@ def test_a_missing_number_is_recorded_as_missing():
 
 @pytest.mark.parametrize("change, message", [
     (lambda c: None, None),  # the real chain passes
-    (lambda c: c["calls"]["2026-11-13"].__setitem__(5, dict(c["calls"]["2026-11-13"][5], bid=99.0, ask=1.0, strike=70.0)), "is above its ask"),
     (lambda c: c["calls"]["2026-11-13"].__setitem__(5, dict(c["calls"]["2026-11-13"][5], bid=-0.1, strike=70.0)), "negative price"),
     (lambda c: [r.__setitem__("bid", 0.0) for e in c["calls"].values() for r in e], "has a bid"),
 ])
@@ -90,9 +89,36 @@ def test_a_broken_chain_is_stopped_with_the_reason(change, message):
             options.record(TQQQ, fake(chain), prices=PRICES)
 
 
-def test_options_from_a_different_close_are_stopped():
-    with pytest.raises(options.Stopped, match="not within 1%"):
+def test_a_call_whose_bid_is_above_its_ask_is_left_out_and_the_rest_kept():
+    # one side of a thin strike quoting later than the other is ordinary at the close; the
+    # chain is still worth recording without that contract
+    good = options.record(TQQQ, fake(), prices=PRICES)
+    before = len(next(e for e in good["expiries"] if e["date"] == "2026-11-13")["calls"])
+    chain = copy.deepcopy(CHAIN)
+    # index 9 is the $63 call: the first strike at or above the 62.01 close, so it is recorded
+    chain["calls"]["2026-11-13"][9] = dict(chain["calls"]["2026-11-13"][9], bid=99.0, ask=1.0)
+    p = options.record(TQQQ, fake(chain), prices=PRICES)
+    week = next(e for e in p["expiries"] if e["date"] == "2026-11-13")
+    assert len(week["calls"]) == before - 1  # that one contract, and only it
+    assert 99.0 not in [c["bid"] for c in week["calls"]]
+    assert all(c["bid"] is None or not c["ask"] or c["bid"] <= c["ask"] for e in p["expiries"] for c in e["calls"])
+
+
+def test_options_from_a_different_close_are_not_yet_rather_than_broken():
+    # Yahoo's chain always describes now; a close from an earlier session cannot be paired
+    # with it. That is the wrong moment, not bad data, so it is NotYet (exit 3).
+    with pytest.raises(options.NotYet, match="not within 1%"):
         options.record(TQQQ, fake(underlying=64.0), prices=PRICES)  # 3% away: another day's price
+
+
+def test_a_chain_with_no_bids_is_not_yet_rather_than_broken():
+    # before 9:30 New York nothing is quoted, so every bid is empty
+    chain = copy.deepcopy(CHAIN)
+    for e in chain["calls"].values():
+        for r in e:
+            r["bid"] = 0.0
+    with pytest.raises(options.NotYet, match="has not opened yet"):
+        options.record(TQQQ, fake(chain), prices=PRICES)
 
 
 def test_an_expiry_on_or_before_the_close_is_stopped():
@@ -111,8 +137,9 @@ def test_main_writes_the_file_and_keeps_the_previous_one_when_stopped(tmp_path, 
     assert options.main(["--symbol", "TQQQ", "--out", str(out)], fake(), prices=PRICES) == 0
     first = out.read_text()
     assert json.loads(first)["meta"]["as_of"] == "2026-10-30"
-    # a bad chain, and the source failing outright: exit 1, the file untouched
-    assert options.main(["--symbol", "TQQQ", "--out", str(out)], fake(underlying=70.0), prices=PRICES) == 1
+    # the wrong moment rather than bad data: exit 3, so the refresh is not failed for it
+    assert options.main(["--symbol", "TQQQ", "--out", str(out)], fake(underlying=70.0), prices=PRICES) == 3
+    # the source failing outright is still a fault: exit 1. Either way the file is untouched.
     assert options.main(["--symbol", "TQQQ", "--out", str(out)], fake(fail=RuntimeError("Invalid Crumb")), prices=PRICES) == 1
     assert out.read_text() == first
     assert options.main(["--symbol", "ZZZZ", "--out", str(out)], fake(), prices=PRICES) == 1

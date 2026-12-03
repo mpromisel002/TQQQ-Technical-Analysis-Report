@@ -110,12 +110,24 @@ jobs:
         if: steps.build.outputs.changed == 'true'
         # docs/covered-calls-plan.md: record the calls at the close for the "Selling covered calls"
         # card. A ticker with no listed options gets a file saying so. A ticker whose chain cannot
-        # be recorded keeps its previous file, and the prices are still published; the run is
-        # stopped at the end so the failure is seen.
+        # be recorded keeps its previous file, and the prices are still published.
+        #
+        # options.py exits 0 = recorded, 3 = no chain can describe this close yet, anything else
+        # = failed. Exit 3 is the normal answer when a run lands outside the hours in which the
+        # options quote the close being published: this slot has nothing to record, a later one
+        # does, and the run is not failed for it. Only a real fault stops the run at the end.
         run: |
           failed=""
           for sym in ${{ steps.build.outputs.written }}; do
-            python pipeline/options.py --symbol "$sym" || { echo "::error::$sym: option chain not recorded; its previous one is kept."; failed="$failed $sym"; }
+            set +e
+            python pipeline/options.py --symbol "$sym"
+            code=$?
+            set -e
+            case "$code" in
+              0) ;;
+              3) echo "$sym: no option chain matches this close yet; its previous one is kept." ;;
+              *) echo "::error::$sym: option chain not recorded; its previous one is kept."; failed="$failed $sym" ;;
+            esac
           done
           echo "failed=${failed# }" >> "$GITHUB_OUTPUT"
 
