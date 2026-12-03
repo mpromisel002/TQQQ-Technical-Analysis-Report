@@ -1,10 +1,5 @@
 {
- "as_of": "2026-12-01",
- "previous": "2026-11-30",
- "items": [
-  {
-   "type": "new",
-   "text": "Support at $39.59 (1 touch) is now on the list of levels."
-  }
- ]
+ "as_of": "2026-12-02",
+ "previous": "2026-12-01",
+ "items": []
 }
