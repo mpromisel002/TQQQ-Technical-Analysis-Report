@@ -15,8 +15,15 @@ Checks before writing (the previous file is kept if any fails):
   - the underlying price Yahoo reports is within 1% of the close in the price file, so the
     options and the report describe the same close;
   - every expiry is after that close's date;
-  - no negative price, and no bid above a non-zero ask;
+  - no negative price;
   - at least one call has a bid.
+A call whose bid is above its non-zero ask is left out of the chain, and the rest is recorded.
+
+Exit codes, as build.py uses them: 0 = written, 3 = no chain can describe this close yet,
+anything else = failed. 3 is the answer when the moment is wrong rather than the data: the
+chain always describes now, the close being published can be an earlier session, and options
+only quote between 9:30 and 16:00 New York. The refresh runs several times an evening, so a
+slot that gets 3 simply has nothing to record and the next one does.
 
 A ticker with no listed options at all (a mutual fund, some stocks) gets a file saying so
 ("listed": false, no expiries), so the page can say so and the nightly run is not marked failed.
@@ -49,6 +56,16 @@ UNDERLYING_TOLERANCE = 0.01
 
 class Stopped(Exception):
     """A check failed; the message says which, in plain words."""
+
+
+class NotYet(Stopped):
+    """No chain can describe this close yet: the moment is wrong, not the data.
+
+    Yahoo's option chain always describes now, while the close being published can be an
+    earlier session, and options only quote between 9:30 and 16:00 New York. A refresh that
+    lands outside that overlap - before the close, or before the options open - therefore has
+    nothing it could honestly record. The previous file is kept and the run carries on.
+    """
 
 
 def options_file(t: dict) -> Path:
@@ -107,22 +124,32 @@ def calls_near(rows: list[dict], close: float) -> list[dict]:
 def check(payload: dict, close: float, as_of: dt.date) -> None:
     sym, under = payload["meta"]["symbol"], payload["meta"]["underlying"]
     if under is None or abs(under / close - 1) > UNDERLYING_TOLERANCE:
-        raise Stopped(f"{sym}: Yahoo's price for the options ({under}) is not within 1% of the "
-                      f"report's {as_of} close ({close}); they would describe different days.")
+        raise NotYet(f"{sym}: Yahoo's price for the options ({under}) is not within 1% of the "
+                     f"report's {as_of} close ({close}); they would describe different days.")
     if not payload["expiries"]:
         raise Stopped(f"{sym}: no option expiries after {as_of}.")
     priced = 0
     for e in payload["expiries"]:
         if dt.date.fromisoformat(e["date"]) <= as_of:
             raise Stopped(f"{sym}: the expiry {e['date']} is not after the close it is recorded with ({as_of}).")
+        keep = []
         for c in e["calls"]:
             if any(c[k] is not None and c[k] < 0 for k in ("bid", "ask", "last")):
                 raise Stopped(f"{sym}: the {e['date']} ${c['strike']:g} call has a negative price.")
+            # A bid above the ask is one side of a thin strike quoting later than the other,
+            # which is ordinary at the close on a deep out-of-the-money weekly. Drop that one
+            # contract rather than the whole chain, which would hold the card a day stale over
+            # a strike nobody would write. A negative price, above, is not possible at all.
             if c["bid"] is not None and c["ask"] and c["bid"] > c["ask"]:
-                raise Stopped(f"{sym}: the {e['date']} ${c['strike']:g} call's bid ({c['bid']}) is above its ask ({c['ask']}).")
+                log.warning("%s: left out the %s $%g call, its bid (%s) is above its ask (%s).",
+                            sym, e["date"], c["strike"], c["bid"], c["ask"])
+                continue
+            keep.append(c)
             priced += bool(c["bid"])
+        e["calls"] = keep
     if not priced:
-        raise Stopped(f"{sym}: no call from the close to +40% has a bid.")
+        raise NotYet(f"{sym}: no call from the close to +40% has a bid, so the options market "
+                     f"has not opened yet (it quotes 9:30 to 16:00 New York).")
 
 
 def fetch(symbol: str):
@@ -177,6 +204,9 @@ def main(argv=None, fetch_fn=fetch, prices: dict | None = None) -> int:
         return 1
     try:
         payload = record(t, fetch_fn, prices=prices)
+    except NotYet as e:
+        log.warning("NOT YET: %s The previous options file is kept.", e)
+        return 3
     except Stopped as e:
         log.error("STOPPED: %s The previous options file is kept.", e)
         return 1
