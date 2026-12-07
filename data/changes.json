@@ -1,5 +1,10 @@
 {
- "as_of": "2026-12-04",
- "previous": "2026-12-03",
- "items": []
+ "as_of": "2026-12-07",
+ "previous": "2026-12-04",
+ "items": [
+  {
+   "type": "broken",
+   "text": "Support at $50.25 broke — price closed below the zone."
+  }
+ ]
 }
