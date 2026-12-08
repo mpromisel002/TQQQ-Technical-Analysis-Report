@@ -1,10 +1,10 @@
 {
- "as_of": "2026-12-07",
- "previous": "2026-12-04",
+ "as_of": "2026-12-08",
+ "previous": "2026-12-07",
  "items": [
   {
-   "type": "broken",
-   "text": "Support at $730.72 broke — price closed below the zone."
+   "type": "reclaimed",
+   "text": "Price climbed back above $730.72; that zone is acting as support again."
   }
  ]
 }
