@@ -1,18 +1,14 @@
 {
- "as_of": "2026-12-17",
- "previous": "2026-12-16",
+ "as_of": "2026-12-18",
+ "previous": "2026-12-17",
  "items": [
   {
-   "type": "reclaimed",
-   "text": "Price climbed back above $660.45; that zone is acting as support again."
+   "type": "new",
+   "text": "Support at $626.34 (1 touch) is now on the list of levels."
   },
   {
-   "type": "reclaimed",
-   "text": "Price climbed back above $647.05; that zone is acting as support again."
-  },
-  {
-   "type": "macd",
-   "text": "MACD turned bullish."
+   "type": "trend",
+   "text": "Trend changed from Downtrend to Mixed."
   }
  ]
 }
