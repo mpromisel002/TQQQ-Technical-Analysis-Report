@@ -1,14 +1,5 @@
 {
- "as_of": "2026-12-18",
- "previous": "2026-12-17",
- "items": [
-  {
-   "type": "new",
-   "text": "Support at $626.34 (1 touch) is now on the list of levels."
-  },
-  {
-   "type": "trend",
-   "text": "Trend changed from Downtrend to Mixed."
-  }
- ]
+ "as_of": "2026-12-21",
+ "previous": "2026-12-18",
+ "items": []
 }

@@ -1,10 +1,5 @@
 {
- "as_of": "2026-12-18",
- "previous": "2026-12-17",
- "items": [
-  {
-   "type": "trend",
-   "text": "Trend changed from Downtrend to Mixed."
-  }
- ]
+ "as_of": "2026-12-21",
+ "previous": "2026-12-18",
+ "items": []
 }
