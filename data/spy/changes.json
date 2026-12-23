@@ -1,10 +1,5 @@
 {
- "as_of": "2026-12-22",
- "previous": "2026-12-21",
- "items": [
-  {
-   "type": "dropped",
-   "text": "Support at $655.12 is no longer on the list of levels."
-  }
- ]
+ "as_of": "2026-12-23",
+ "previous": "2026-12-22",
+ "items": []
 }
