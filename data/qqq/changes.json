@@ -1,10 +1,10 @@
 {
- "as_of": "2026-12-28",
- "previous": "2026-12-24",
+ "as_of": "2026-12-29",
+ "previous": "2026-12-28",
  "items": [
   {
-   "type": "broken",
-   "text": "Support at $684.13 broke — price closed below the zone."
+   "type": "dropped",
+   "text": "Support at $589.53 is no longer on the list of levels."
   }
  ]
 }
